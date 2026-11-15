@@ -1,0 +1,115 @@
+name: iOS → видеообзор приложения для App Review
+
+# Apple просит запись работы приложения целиком. Мака нет, поэтому запись
+# снимает этот прогон: Wallet ставится на симулятор iPhone, сценарий
+# integration_test/app_tour_test.dart проходит по приложению без аккаунта на
+# демо-данных, а `xcrun simctl io recordVideo` пишет экран. Готовое видео —
+# в артефакте прогона.
+on:
+  workflow_dispatch:
+
+env:
+  FLUTTER_VERSION: '3.41.9'
+
+jobs:
+  tour:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Симулятор iPhone
+        id: sim
+        run: |
+          # Самый свежий iPhone Pro на самой новой iOS из доступных.
+          DEVICE=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys, re
+          data = json.load(sys.stdin)['devices']
+          best = None
+          for runtime, devs in data.items():
+              m = re.search(r'iOS-(\d+)-(\d+)', runtime)
+              if not m:
+                  continue
+              ver = (int(m.group(1)), int(m.group(2)))
+              for d in devs:
+                  name = d['name']
+                  if not d.get('isAvailable', True) or 'iPhone' not in name or 'Pro' not in name or 'Max' in name:
+                      continue
+                  key = (ver, name)
+                  if best is None or key > best[0]:
+                      best = (key, d['udid'], name)
+          print(best[1]); print(best[2], best[0][0], file=sys.stderr)
+          ")
+          echo "device=$DEVICE" >> "$GITHUB_OUTPUT"
+          xcrun simctl boot "$DEVICE" || true
+          xcrun simctl bootstatus "$DEVICE" -b
+          # Английский интерфейс, светлая тема, ровная строка состояния.
+          xcrun simctl spawn "$DEVICE" defaults write -g AppleLanguages -array en
+          xcrun simctl spawn "$DEVICE" defaults write -g AppleLocale en_US
+          xcrun simctl ui "$DEVICE" appearance light
+          xcrun simctl status_bar "$DEVICE" override --time 9:41 --dataNetwork wifi --wifiBars 3 \
+            --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+          # Перезагрузка, чтобы язык применился.
+          xcrun simctl shutdown "$DEVICE"
+          xcrun simctl boot "$DEVICE"
+          xcrun simctl bootstatus "$DEVICE" -b
+          xcrun simctl status_bar "$DEVICE" override --time 9:41 --dataNetwork wifi --wifiBars 3 \
+            --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+          open -a Simulator || true
+
+      - name: Обзор с записью экрана
+        env:
+          DEVICE: ${{ steps.sim.outputs.device }}
+        run: |
+          mkdir -p out
+          flutter test integration_test/app_tour_test.dart -d "$DEVICE" \
+            --dart-define=STORE=appstore > out/tour.log 2>&1 &
+          TEST=$!
+          # Запись включается по метке сценария: сборка и установка — без неё.
+          for i in $(seq 1 1800); do
+            grep -q TOUR_START out/tour.log && break
+            kill -0 $TEST 2>/dev/null || break
+            sleep 1
+          done
+          xcrun simctl io "$DEVICE" recordVideo --codec=h264 --force out/tour.mov &
+          REC=$!
+          for i in $(seq 1 900); do
+            grep -q TOUR_END out/tour.log && break
+            kill -0 $TEST 2>/dev/null || break
+            sleep 1
+          done
+          sleep 2
+          kill -INT $REC || true
+          wait $REC || true
+          wait $TEST; STATUS=$?
+          grep "обзор:" out/tour.log || true
+          tail -40 out/tour.log
+          ls -la out
+          exit $STATUS
+
+      - name: Видео в mp4
+        if: always()
+        run: |
+          if [ -f out/tour.mov ]; then
+            brew install ffmpeg >/dev/null 2>&1 || true
+            if command -v ffmpeg >/dev/null; then
+              ffmpeg -y -loglevel error -i out/tour.mov -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" \
+                -c:v libx264 -pix_fmt yuv420p -movflags +faststart out/togetherly-wallet-tour.mp4
+            fi
+          fi
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wallet-tour-video
+          path: out/
+          retention-days: 14
