@@ -74,7 +74,13 @@ class Ads extends ChangeNotifier {
   static const _demoRewarded = 'demo-rewarded-yandex';
 
   /// Реклама есть и на iPhone: с 16.09.2026 у него своё приложение в РСЯ.
-  static bool get supported => !kIsTest && (Platform.isAndroid || Platform.isIOS);
+  static bool get supported =>
+      !_off && !kIsTest && (Platform.isAndroid || Platform.isIOS);
+
+  /// Сборка без рекламы (`--dart-define=NO_ADS=true`): видеообзор на
+  /// симуляторе, где у Яндекса нет нативной части — баннер падал при
+  /// закрытии и обрывал сценарий (`ios-tour-video.yml`, 15.11.2026).
+  static const _off = bool.fromEnvironment('NO_ADS');
 
   /// В тестах каналов к платформе нет.
   static bool get kIsTest => Platform.environment.containsKey('FLUTTER_TEST');

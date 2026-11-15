@@ -69,12 +69,17 @@ class Push extends ChangeNotifier {
         hasToken: (_token ?? '').isNotEmpty,
       );
 
+  /// Сборка без запроса уведомлений (`--dart-define=NO_PUSH_PROMPT=true`):
+  /// видеообзор на симуляторе, где системное окно разрешения висело поверх
+  /// всей записи (`ios-tour-video.yml`, 15.11.2026).
+  static const _noPrompt = bool.fromEnvironment('NO_PUSH_PROMPT');
+
   /// Спросить телефон и запомнить токен на сервере.
   ///
   /// Зовётся при каждом запуске и после входа: токен меняется сам по себе, и
   /// старый остаётся в таблице мёртвым грузом до первого отказа релея.
   Future<void> start(Session session) async {
-    if (!onAndroid && !onApple) {
+    if ((!onAndroid && !onApple) || _noPrompt) {
       _settled = true;
       notifyListeners();
       return;

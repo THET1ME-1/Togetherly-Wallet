@@ -37,6 +37,9 @@ Map<String, dynamic> demoDatabase() {
   Map<String, dynamic> tx(int daysAgo, String kind, String account, double amount,
       String category, String note) {
     n++;
+    // Расход в базе хранится отрицательным числом: с плюсом трата
+    // читалась доходом, и «Траты» на главной стояли нулём.
+    if (kind == 'expense') amount = -amount;
     return {
       'id': 'demo$n',
       'date': day(daysAgo),

@@ -72,7 +72,7 @@ jobs:
           set +e
           mkdir -p out
           flutter test integration_test/app_tour_test.dart -d "$DEVICE" \
-            --dart-define=STORE=appstore > out/tour.log 2>&1 &
+            --dart-define=STORE=appstore --dart-define=NO_ADS=true --dart-define=NO_PUSH_PROMPT=true > out/tour.log 2>&1 &
           TEST=$!
           # Запись включается, когда приложение запустилось на симуляторе.
           # Строки сценария `flutter test` отдаёт пачкой к концу, поэтому
