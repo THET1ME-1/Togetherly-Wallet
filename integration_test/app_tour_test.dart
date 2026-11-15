@@ -98,11 +98,19 @@ void main() {
   binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
 
   testWidgets('обзор приложения', (tester) async {
-    // Пауза, которую видно на записи: настоящие секунды, не тестовые.
-    Future<void> pause(double seconds) async {
-      await tester.runAsync(
-          () => Future<void>.delayed(Duration(milliseconds: (seconds * 1000).round())));
-      await tester.pump();
+    // Пауза, которую видно на записи: настоящие секунды. Кадры при
+    // `fullyLive` рисуются сами; `pump` здесь сталкивался с соседними
+    // вызовами тестера («Guarded function conflict»), и шаги срывались.
+    Future<void> pause(double seconds) =>
+        Future<void>.delayed(Duration(milliseconds: (seconds * 1000).round()));
+
+    // Плитка ниже края экрана ещё не построена: сперва докрутить до неё.
+    Future<void> reveal(Finder target) async {
+      final scrollables = find.byType(Scrollable);
+      if (target.evaluate().isEmpty && scrollables.evaluate().isNotEmpty) {
+        await tester.scrollUntilVisible(target, 240, scrollable: scrollables.first, maxScrolls: 20);
+      }
+      await pause(0.8);
     }
 
     Future<void> step(String name, Future<void> Function() body) async {
@@ -144,10 +152,10 @@ void main() {
     await tester.runAsync(() => File('${dir!.path}/orbita.json')
         .writeAsString(jsonEncode(demoDatabase())));
 
-    // Метка для прогона: увидев её, он включает запись экрана. Сборка и
-    // установка идут до неё, поэтому в видео нет минуты чёрного экрана.
+    // Прогон включает запись, как только приложение запустилось на
+    // симуляторе; эти секунды — запас, чтобы запись успела стартовать.
     debugPrint('TOUR_START');
-    await pause(3);
+    await pause(4);
     app.main();
     await pause(4);
 
@@ -167,6 +175,7 @@ void main() {
     });
 
     await step('бюджеты', () async {
+      await reveal(find.text(tr('budgets')));
       await tapFirst(find.text(tr('budgets')));
       await pause(2.5);
       await scrollDown(times: 1);
@@ -174,6 +183,7 @@ void main() {
     });
 
     await step('цели', () async {
+      await reveal(find.text(tr('goals')));
       await tapFirst(find.text(tr('goals')));
       await pause(2.5);
       await back();
