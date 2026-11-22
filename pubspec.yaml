@@ -48,6 +48,7 @@ dependencies:
   local_auth: ^2.3.0
   in_app_purchase: ^3.3.0
   in_app_purchase_android: ^0.5.0
+  device_info_plus: ^12.4.0
 
 dev_dependencies:
   flutter_test:

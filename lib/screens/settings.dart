@@ -10,6 +10,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../data/links.dart';
+import '../data/support_link.dart';
+import 'package:device_info_plus/device_info_plus.dart';
 import '../data/models.dart';
 import '../data/store.dart';
 import '../l10n/strings.dart';
@@ -544,7 +546,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   title: tr('bugBotRow'),
                   subtitle: tr('bugBotNote'),
                   trailing: SettingsChevron(),
-                  onTap: () => _open(kBugBot),
+                  onTap: _openBugBot,
                 ),
                 SettingsRow(
                   icon: Myna.telegram,
@@ -696,6 +698,41 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// `launchUrl` на mailto без почтовой программы не возвращает false, а
   /// БРОСАЕТ `PlatformException` — без перехвата экран настроек падал бы на
   /// телефоне, где почта не заведена.
+  /// Бот поддержки сразу узнаёт версию, телефон и аккаунт и не спрашивает о них.
+  /// Что-то не узналось — эта часть уходит пустой, бот спросит сам.
+  Future<void> _openBugBot() async {
+    var version = '';
+    var build = '';
+    try {
+      final info = await PackageInfo.fromPlatform();
+      version = info.version;
+      build = info.buildNumber;
+    } catch (_) {}
+
+    // Модель: на iPhone машинное имя («iPhone15,3»), на Android марка и модель.
+    String? device;
+    try {
+      if (Platform.isIOS) {
+        device = (await DeviceInfoPlugin().iosInfo).utsname.machine;
+      } else if (Platform.isAndroid) {
+        final android = await DeviceInfoPlugin().androidInfo;
+        device = android.model.toLowerCase().startsWith(android.brand.toLowerCase())
+            ? android.model
+            : '${android.brand} ${android.model}';
+      }
+    } catch (_) {}
+
+    final uid = widget.session?.uid ?? '';
+    final payload = supportStartPayload(
+      version: version,
+      build: build,
+      platform: Platform.isIOS ? 'ios' : (Platform.isAndroid ? 'android' : 'web'),
+      device: device,
+      uid: uid,
+    );
+    await _open(supportBotUri(payload).toString());
+  }
+
   Future<void> _open(String url) async {
     var ok = false;
     try {
