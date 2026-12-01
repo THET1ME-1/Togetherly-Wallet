@@ -141,8 +141,12 @@ class _Fit {
 
   /// Плотность по высоте экрана без статус-бара и нижней полосы. Крупный
   /// системный шрифт растит форму, поэтому порог растёт вместе с ним.
+  ///
+  /// Берётся `viewPadding`, а не `padding`: с открытой клавиатурой поиска
+  /// нижний `padding` обнуляется, и на iPhone с вырезом экран прыгал бы между
+  /// плотностями прямо под пальцем.
   static _Fit of(MediaQueryData media) {
-    final usable = media.size.height - media.padding.vertical;
+    final usable = media.size.height - media.viewPadding.vertical;
     final grow = media.textScaler.scale(100) / 100;
     final scale = grow < 1 ? 1.0 : grow;
     if (usable >= _roomyNeeds * scale) return roomy;

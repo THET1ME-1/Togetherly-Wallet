@@ -98,6 +98,7 @@ void main() {
       tester.view.physicalSize = Size(size.$1 * 3, size.$2 * 3);
       tester.view.devicePixelRatio = 3.0;
       tester.view.padding = FakeViewPadding(top: size.$3 * 3);
+      tester.view.viewPadding = FakeViewPadding(top: size.$3 * 3);
       addTearDown(tester.view.reset);
 
       final key = GlobalKey();

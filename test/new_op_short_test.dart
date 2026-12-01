@@ -43,6 +43,8 @@ void main() {
         tester.view.devicePixelRatio = 3.0;
         tester.view.padding =
             FakeViewPadding(top: top * 3, bottom: bottom * 3);
+        tester.view.viewPadding =
+            FakeViewPadding(top: top * 3, bottom: bottom * 3);
         addTearDown(tester.view.reset);
 
         await tester.pumpWidget(
@@ -91,10 +93,56 @@ void main() {
     }
   }
 
+  // Следом за клавишами проверяющий открывает категории и счета, и им
+  // достаётся тот же остаток под вкладками.
+  for (final (w, h, name) in const [
+    (375.0, 667.0, 'iPhone SE и iPad в режиме iPhone'),
+    (320.0, 568.0, 'iPhone SE первого поколения'),
+  ]) {
+    testWidgets('категории и счета открываются целиком: $name', (tester) async {
+      tester.view.physicalSize = Size(w * 3, h * 3);
+      tester.view.devicePixelRatio = 3.0;
+      tester.view.padding = const FakeViewPadding(top: 20 * 3);
+      tester.view.viewPadding = const FakeViewPadding(top: 20 * 3);
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(app(OperationScreen(store: storeOf())));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(tr('opTabCategory')));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      final food = tester.getRect(find.text('Продукты').first);
+      expect(food.bottom, lessThanOrEqualTo(h),
+          reason: 'первая категория за краем: $food');
+
+      // Поиск категории поднимает системную клавиатуру: форма прячется,
+      // экран не ломается и плотность не меняется.
+      final toolbar = tester.getRect(find.byType(AppBar)).height;
+      await tester.tap(find.byType(TextField).first);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300 * 3);
+      tester.view.padding = const FakeViewPadding(top: 20 * 3);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(tester.getRect(find.byType(AppBar)).height, toolbar,
+          reason: 'шапка прыгнула при открытой клавиатуре');
+      tester.view.viewInsets = FakeViewPadding.zero;
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(tr('opTabWallet')));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      final cash = tester.getRect(find.text('Наличные').last);
+      expect(cash.bottom, lessThanOrEqualTo(h),
+          reason: 'счёт за краем: $cash');
+    });
+  }
+
   testWidgets('крупный системный шрифт не сжимает клавиши', (tester) async {
     tester.view.physicalSize = const Size(375 * 3, 667 * 3);
     tester.view.devicePixelRatio = 3.0;
     tester.view.padding = const FakeViewPadding(top: 20 * 3);
+    tester.view.viewPadding = const FakeViewPadding(top: 20 * 3);
     tester.platformDispatcher.textScaleFactorTestValue = 1.3;
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
