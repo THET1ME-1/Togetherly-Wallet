@@ -37,6 +37,120 @@ Route<void> operationRoute(
   fullscreenDialog: true,
 );
 
+/// Насколько плотно собран экран записи.
+///
+/// Место раздаётся снизу вверх: клавиши получают свой минимум первыми, форма
+/// берёт остаток. Чтобы остатка хватило и на коротком экране, форма там
+/// ужимается: отступы, кегль суммы, строки сводки в одну линию. iPhone SE и
+/// iPad, где приложение идёт окном iPhone 375×667, — ровно такой случай: там
+/// форма забирала своё целиком, и клавиши сжимались до 14 точек (отказ App
+/// Review 01.12.2026, «the number pad was compressed»).
+class _Fit {
+  const _Fit._({
+    required this.toolbar,
+    required this.segments,
+    required this.gap,
+    required this.rowGap,
+    required this.rowPad,
+    required this.amountFont,
+    required this.tabsTop,
+    required this.tabsBottom,
+    required this.saveTop,
+    required this.saveBottom,
+    required this.saveHeight,
+    required this.inline,
+  });
+
+  /// Высота шапки; `null` — как в теме.
+  final double? toolbar;
+
+  /// Высота переключателя «Расход · Доход · Перевод».
+  final double segments;
+
+  /// Зазор между крупными частями формы.
+  final double gap;
+
+  /// Зазор между строками сводки.
+  final double rowGap;
+
+  /// Отступ строки сводки сверху и снизу.
+  final double rowPad;
+  final double amountFont;
+  final double tabsTop;
+  final double tabsBottom;
+  final double saveTop;
+  final double saveBottom;
+  final double saveHeight;
+
+  /// Строки сводки в одну линию: подпись встаёт следом за названием мелким
+  /// серым, строки с круглыми кнопками (дата, плательщик) равняются по
+  /// высоте с остальными, у суммы плотный интерлиньяж.
+  final bool inline;
+
+  static const roomy = _Fit._(
+    toolbar: null,
+    segments: 44,
+    gap: 10,
+    rowGap: 6,
+    rowPad: 10,
+    amountFont: 34,
+    tabsTop: 12,
+    tabsBottom: 6,
+    saveTop: 6,
+    saveBottom: 8,
+    saveHeight: 52,
+    inline: false,
+  );
+
+  static const snug = _Fit._(
+    toolbar: null,
+    segments: 40,
+    gap: 8,
+    rowGap: 4,
+    rowPad: 8,
+    amountFont: 30,
+    tabsTop: 8,
+    tabsBottom: 4,
+    saveTop: 4,
+    saveBottom: 6,
+    saveHeight: 50,
+    inline: false,
+  );
+
+  /// Короткий экран. Шапка 44 — высота панели навигации самой iOS.
+  static const tight = _Fit._(
+    toolbar: 44,
+    segments: 34,
+    gap: 6,
+    rowGap: 3,
+    rowPad: 10,
+    amountFont: 28,
+    tabsTop: 6,
+    tabsBottom: 4,
+    saveTop: 4,
+    saveBottom: 6,
+    saveHeight: 48,
+    inline: true,
+  );
+
+  /// Сколько точек нужно экрану без системных полос, чтобы форма и клавиши
+  /// встали целиком. Числа сняты съёмкой `new_op_short_test.dart` в паре с
+  /// набранной суммой — это самый высокий вид формы.
+  static const _roomyNeeds = 780.0;
+  static const _snugNeeds = 735.0;
+
+  /// Плотность по высоте экрана без статус-бара и нижней полосы. Крупный
+  /// системный шрифт растит форму, поэтому порог растёт вместе с ним.
+  static _Fit of(MediaQueryData media) {
+    final usable = media.size.height - media.padding.vertical;
+    final grow = media.textScaler.scale(100) / 100;
+    final scale = grow < 1 ? 1.0 : grow;
+    if (usable >= _roomyNeeds * scale) return roomy;
+    if (usable >= _snugNeeds * scale) return snug;
+    return tight;
+  }
+}
+
 class OperationScreen extends StatefulWidget {
   final Store store;
   final Transaction? edit;
@@ -644,8 +758,11 @@ class _OperationScreenState extends State<OperationScreen> {
       _ => Money.down(context),
     };
 
+    final fit = _Fit.of(MediaQuery.of(context));
+
     return Scaffold(
       appBar: AppBar(
+        toolbarHeight: fit.toolbar,
         title: Text(widget.edit == null ? tr('opNew') : tr('opEdit')),
         actions: [
           // Разговор появляется только у записанной операции: под тем, чего
@@ -674,15 +791,32 @@ class _OperationScreenState extends State<OperationScreen> {
       // категории, подкатегории и счета видны целиком в своей панели.
       body: Column(
         children: [
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, box) {
+                // Сперва клавиши, потом форма. Наоборот было до 01.12.2026:
+                // форма брала сколько хотела, а клавиатура — что осталось,
+                // и её минимум молча перекрывался родителем.
+                final room = box.maxHeight -
+                    _PanelHost.minHeight(fit, MediaQuery.textScalerOf(context));
+                return Column(
+                  children: [
           // Пока открыта клавиатура поиска, сводка прячется: на 393 dp ей и
           // панели вместе места нет, и кнопка «Записать» наезжала на поле
           // поиска (поймано на живом эмуляторе 14.09.2026).
           if (MediaQuery.viewInsetsOf(context).bottom < 80)
-          Padding(
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: room < 0 ? 0 : room),
+            // Прокрутка — запас на совсем малые экраны (iPhone SE первого
+            // поколения, крупный системный шрифт). Там форма уходит под
+            // палец, а клавиши остаются полного размера.
+            child: SingleChildScrollView(
+          child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
             child: Column(
               children: [
                 _KindSegments(
+                  height: fit.segments,
                   kind: _kind,
                   onChange: (k) => setState(() {
                     _kind = k;
@@ -702,7 +836,7 @@ class _OperationScreenState extends State<OperationScreen> {
                     }
                   }),
                 ),
-                const SizedBox(height: 10),
+                SizedBox(height: fit.gap),
                 // Сумма — главное число экрана. Цвет несёт направление, под
                 // ней тонкая черта: это поле ввода, а не заголовок.
                 Row(
@@ -758,7 +892,8 @@ class _OperationScreenState extends State<OperationScreen> {
                                   style: TextStyle(
                                     fontFamily: AppTheme.displayFont,
                                     fontWeight: FontWeight.w800,
-                                    fontSize: 34,
+                                    fontSize: fit.amountFont,
+                                    height: fit.inline ? 1.15 : null,
                                     letterSpacing: -1.2,
                                     color: ink,
                                   ),
@@ -805,7 +940,7 @@ class _OperationScreenState extends State<OperationScreen> {
                     ),
                   ),
                 ],
-                const SizedBox(height: 10),
+                SizedBox(height: fit.gap),
                 // Сводка записи: четыре строки, и каждая — вход в свой выбор.
                 // Человек видит, что получится, ещё до нажатия «Записать».
                 //
@@ -833,37 +968,45 @@ class _OperationScreenState extends State<OperationScreen> {
                   note: accounts.isEmpty
                       ? tr('opAccountNew')
                       : _walletNote(db, accounts),
+                  fit: fit,
                   open: _panel == _OpPanel.wallets,
                   onTap: () => setState(() => _panel = _OpPanel.wallets),
                 ),
                 if (_kind != TxKind.transfer) ...[
-                  const SizedBox(height: 6),
+                  SizedBox(height: fit.rowGap),
                   _SummaryRow(
                     icon: categoryIcon(_sub ?? _category ?? ''),
                     title: _category == null
                         ? tr('opPickCategory')
                         : (_sub == null ? _category! : '$_category · $_sub'),
-                    note: _category == null ? tr('opPickCategoryNote') : null,
+                    // В одну линию подсказка не встаёт: обрезанная на
+                    // полуслове, она читается хуже, чем её отсутствие.
+                    note: _category == null && !fit.inline
+                        ? tr('opPickCategoryNote')
+                        : null,
+                    fit: fit,
                     muted: _category == null,
                     open: _panel == _OpPanel.cats,
                     onTap: () => setState(() => _panel = _OpPanel.cats),
                   ),
                 ],
-                const SizedBox(height: 6),
+                SizedBox(height: fit.rowGap),
                 // Когда: «Вчера» — одно нажатие стрелкой, а не открытие
                 // барабана. Часы рядом: время задают редко, но задают.
                 _WhenSummary(
+                  fit: fit,
                   label: _whenLabel(),
                   onStep: _stepDay,
                   onDate: _pickDate,
                   onTime: _pickTime,
                   timeSet: _time != null,
                 ),
-                const SizedBox(height: 6),
+                SizedBox(height: fit.rowGap),
                 // Мелочи одной строкой: кто платил, как делим, сюрприз,
                 // заметка и делёж с другой парой. Каждая — своим значком,
                 // включённые подсвечены.
                 _SummaryRow(
+                  fit: fit,
                   icon: _paired && _kind != TxKind.transfer
                       ? Myna.user
                       : Myna.pencil,
@@ -917,14 +1060,17 @@ class _OperationScreenState extends State<OperationScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 8),
+                SizedBox(height: fit.gap - 2),
               ],
+            ),
+          ),
             ),
           ),
           // Панель занимает ВЕСЬ остаток экрана: клавиши растут, сетка
           // категорий показывает больше, список счетов не жмётся.
           Expanded(
             child: _PanelHost(
+              fit: fit,
               panel: _panel,
               onPanel: (p) => setState(() => _panel = p),
               showCats: _kind != TxKind.transfer,
@@ -964,15 +1110,23 @@ class _OperationScreenState extends State<OperationScreen> {
               ),
             ),
           ),
+                  ],
+                );
+              },
+            ),
+          ),
           SafeArea(
             top: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+              padding: EdgeInsets.fromLTRB(16, fit.saveTop, 16, fit.saveBottom),
               child: SizedBox(
                 width: double.infinity,
                 // Пока идёт счёт, главная кнопка читается «=» и закрывает
                 // выражение: две кнопки под большим пальцем спорили бы.
                 child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    minimumSize: Size(0, fit.saveHeight),
+                  ),
                   onPressed: _calc.hasExpression
                       ? () => _press('=')
                       : (_canSave ? _save : null),
@@ -1329,7 +1483,12 @@ class _CurrencyButton extends StatelessWidget {
 class _KindSegments extends StatelessWidget {
   final TxKind kind;
   final ValueChanged<TxKind> onChange;
-  const _KindSegments({required this.kind, required this.onChange});
+  final double height;
+  const _KindSegments({
+    required this.kind,
+    required this.onChange,
+    this.height = 44,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1340,10 +1499,10 @@ class _KindSegments extends StatelessWidget {
       (TxKind.transfer, tr('opTransfer')),
     ];
     return Container(
-      height: 44,
+      height: height,
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(height / 2),
       ),
       padding: const EdgeInsets.all(3),
       child: Row(
@@ -1358,7 +1517,7 @@ class _KindSegments extends StatelessWidget {
                   curve: AppTheme.emphasized,
                   decoration: BoxDecoration(
                     color: kind == value ? scheme.primary : Colors.transparent,
-                    borderRadius: BorderRadius.circular(19),
+                    borderRadius: BorderRadius.circular(height / 2 - 3),
                   ),
                   alignment: Alignment.center,
                   child: Text(
@@ -1387,10 +1546,10 @@ class _Keypad extends StatelessWidget {
   final ValueChanged<String> onKey;
   const _Keypad({required this.onKey});
 
-  /// Высота клавиши. Ниже 46 палец не ловит, выше 56 клавиатура выглядит
-  /// растянутой и начинает теснить форму.
-  static const double _keyHeight = 46;
-  static const double _keyHeightMax = 56;
+  /// Наименьшая высота РЯДА клавиш вместе с зазором 3+3 вокруг клавиши. Сама
+  /// клавиша не ниже 44 точек — минимум касания у Apple. С прежним рядом 46
+  /// она выходила 40.
+  static const double _keyHeight = 44 + 6;
 
   /// Сколько клавиатура занимает как минимум. По этому числу экран отводит ей
   /// место раньше формы.
@@ -1423,15 +1582,13 @@ class _Keypad extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    // Клавиша высокая НАРОЧНО: свободное место на экране лучше отдать ей,
+    // чем оставить пустотой под формой. Палец попадает без прицела. Высоту
+    // задаёт панель целиком; нижний предел держит экран, отводя клавиатуре
+    // `minHeight` раньше формы, — свои ограничения здесь родитель перекрыл бы.
     return Container(
       color: scheme.surfaceContainer,
       padding: const EdgeInsets.fromLTRB(10, 6, 10, 2),
-      // Клавиша высокая НАРОЧНО: свободное место на экране лучше отдать ей,
-      // чем оставить пустотой под формой. Палец попадает без прицела.
-      constraints: const BoxConstraints(
-        minHeight: minHeight,
-        maxHeight: 4 * _keyHeightMax + 8,
-      ),
       child: Column(
         children: [
           for (final row in _rows)
@@ -1567,12 +1724,14 @@ class _SummaryRow extends StatelessWidget {
     this.trailing,
     this.open = false,
     this.muted = false,
+    this.fit = _Fit.roomy,
     required this.onTap,
   });
 
   final IconData icon;
   final String title;
   final String? note;
+  final _Fit fit;
 
   /// Мелкие действия справа: время, заметка, делёж, сюрприз.
   final Widget? trailing;
@@ -1587,6 +1746,7 @@ class _SummaryRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final pad = fit.inline && trailing != null ? 4.0 : fit.rowPad;
     return Material(
       color: scheme.surfaceContainerHigh,
       // Material принимает ЛИБО shape, ЛИБО borderRadius — вместе валят
@@ -1601,13 +1761,45 @@ class _SummaryRow extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+          // Круглые кнопки справа сами по себе 33 точки: с полным отступом
+          // строка плательщика выходила на 12 точек выше соседних.
+          padding: EdgeInsets.fromLTRB(12, pad, 8, pad),
           child: Row(
             children: [
               Icon(icon, size: 20, color: scheme.onSurfaceVariant),
               const SizedBox(width: 12),
               Expanded(
-                child: Column(
+                child: fit.inline
+                    // Короткий экран: подпись идёт следом за названием в той
+                    // же линии — остаток счёта и делёж видны, а строка ниже
+                    // на десяток точек.
+                    ? Text.rich(
+                        TextSpan(
+                          text: title,
+                          children: [
+                            if (note != null && note!.isNotEmpty)
+                              TextSpan(
+                                text: '  ${note!}',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w500,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                          ],
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: AppTheme.bodyFont,
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w600,
+                          color: muted
+                              ? scheme.onSurfaceVariant
+                              : scheme.onSurface,
+                        ),
+                      )
+                    : Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -1667,8 +1859,10 @@ class _WhenSummary extends StatelessWidget {
     required this.onDate,
     required this.onTime,
     required this.timeSet,
+    this.fit = _Fit.roomy,
   });
 
+  final _Fit fit;
   final String label;
   final ValueChanged<int> onStep;
   final VoidCallback onDate;
@@ -1682,7 +1876,7 @@ class _WhenSummary extends StatelessWidget {
       color: scheme.surfaceContainerHigh,
       borderRadius: BorderRadius.circular(16),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(4, 4, 8, 4),
+        padding: EdgeInsets.fromLTRB(4, fit.inline ? 3 : 4, 8, fit.inline ? 3 : 4),
         child: Row(
           children: [
             _MiniAction(
@@ -1695,7 +1889,9 @@ class _WhenSummary extends StatelessWidget {
                 onTap: onDate,
                 borderRadius: BorderRadius.circular(12),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  padding: EdgeInsets.symmetric(
+                    vertical: fit.inline ? 6 : fit.rowPad,
+                  ),
                   child: Text(
                     label,
                     textAlign: TextAlign.center,
@@ -1787,6 +1983,7 @@ class _PanelHost extends StatelessWidget {
     required this.keys,
     required this.cats,
     required this.wallets,
+    this.fit = _Fit.roomy,
   });
 
   final _OpPanel panel;
@@ -1795,6 +1992,22 @@ class _PanelHost extends StatelessWidget {
   final Widget keys;
   final Widget cats;
   final Widget wallets;
+  final _Fit fit;
+
+  /// Высота ряда вкладок над панелью.
+  static const double _tabsRow = 38;
+
+  /// Сколько панель занимает как минимум: отступ сверху, вкладки и
+  /// клавиатура в полный рост клавиши. Экран отводит это место ПЕРВЫМ, форма
+  /// получает остаток. Вкладок на экране всегда не меньше двух («Клавиши» и
+  /// «Счёт»), поэтому ряд вкладок входит в минимум без условий.
+  /// Ряд вкладок (`PickRow`) растёт с системным шрифтом — тем же множителем.
+  static double minHeight(_Fit fit, TextScaler text) =>
+      2 +
+      fit.tabsTop +
+      _tabsRow * text.scale(1).clamp(1.0, 1.6) +
+      fit.tabsBottom +
+      _Keypad.minHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -1824,9 +2037,9 @@ class _PanelHost extends StatelessWidget {
         children: [
           if (tabs.length > 1)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+              padding: EdgeInsets.fromLTRB(16, fit.tabsTop, 16, fit.tabsBottom),
               child: PickRow(
-                height: 38,
+                height: _tabsRow,
                 children: [
                   for (final t in tabs)
                     ChoiceChip(

@@ -85,10 +85,19 @@ void main() {
 
   // Рост экрана взят от обычного телефона, а не от планшета: прокрутки не
   // должно быть именно здесь.
-  for (final size in [(393.0, 852.0, 'обычный'), (360.0, 740.0, 'короткий')]) {
-    testWidgets('запись, ${size.$3}', (tester) async {
+  //
+  // 375×667 со статус-баром 20 — iPhone SE и окно iPhone на iPad: на нём
+  // App Review нашёл сжатые клавиши (01.12.2026). Сумма набрана, чтобы под
+  // ней стояла строка долей, как на снимке ревью.
+  for (final size in [
+    (393.0, 852.0, 0.0, 'обычный'),
+    (360.0, 740.0, 0.0, 'короткий'),
+    (375.0, 667.0, 20.0, 'iphone-se'),
+  ]) {
+    testWidgets('запись, ${size.$4}', (tester) async {
       tester.view.physicalSize = Size(size.$1 * 3, size.$2 * 3);
       tester.view.devicePixelRatio = 3.0;
+      tester.view.padding = FakeViewPadding(top: size.$3 * 3);
       addTearDown(tester.view.reset);
 
       final key = GlobalKey();
@@ -101,18 +110,23 @@ void main() {
         ),
       ));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('8'));
+      await tester.tap(find.text('2'));
+      await tester.pumpAndSettle();
 
-      // Сколько ещё можно прокрутить: ноль значит «влезло целиком».
-      final scrollable = tester.widget<Scrollable>(find.byType(Scrollable).first);
-      final extra = scrollable.controller?.position.maxScrollExtent ?? 0;
-      debugPrint('${size.$3}: остаток прокрутки ${extra.toStringAsFixed(1)}');
+      // Сколько ещё можно прокрутить: ноль значит «влезло целиком». Меряется
+      // по состоянию прокрутки: своего контроллера у формы нет.
+      final scroll =
+          tester.state<ScrollableState>(find.byType(Scrollable).first);
+      final extra = scroll.position.maxScrollExtent;
+      debugPrint('${size.$4}: остаток прокрутки ${extra.toStringAsFixed(1)}');
 
       await tester.runAsync(() async {
         final repaint =
             key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
         final image = await repaint.toImage(pixelRatio: 2.0);
         final data = await image.toByteData(format: ui.ImageByteFormat.png);
-        File('${dir.path}/new-op-${size.$3}.png')
+        File('${dir.path}/new-op-${size.$4}.png')
             .writeAsBytesSync(data!.buffer.asUint8List());
       });
     });
