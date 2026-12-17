@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import '../data/models.dart';
 import '../logic/pair_since.dart';
 import 'auth_failure.dart';
+import 'auth_signer.dart';
 import 'oauth.dart';
 
 /// Учётка экосистемы: та же коллекция `users`, что у Togetherly.
@@ -74,7 +75,8 @@ class SessionError implements Exception {
 /// Шифрования файла пока нет — это долг, записанный в CLAUDE.md: в Togetherly
 /// кэш шифруется ключом из Keystore, и Money придёт к тому же.
 class Session extends ChangeNotifier {
-  Session({http.Client? client}) : _http = client ?? http.Client();
+  // Входы на общий сервер подписываются ключом сборки (auth_signer.dart).
+  Session({http.Client? client}) : _http = client ?? SignedHttpClient(http.Client(), walletSigner);
 
   final http.Client _http;
 

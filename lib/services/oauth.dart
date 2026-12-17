@@ -8,6 +8,9 @@ import 'package:pocketbase/pocketbase.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:http/http.dart' as http;
+
+import 'auth_signer.dart';
 import 'session.dart';
 
 /// Вход через Google, Яндекс и Apple — в ТОТ ЖЕ аккаунт, что в Togetherly.
@@ -63,7 +66,9 @@ String? _text(Object? raw) {
 }
 
 class OAuthService {
-  OAuthService({PocketBase? pb}) : _pb = pb ?? PocketBase(kApiBase);
+  OAuthService({PocketBase? pb})
+      : _pb = pb ??
+            PocketBase(kApiBase, httpClientFactory: () => SignedHttpClient(http.Client(), walletSigner));
 
   final PocketBase _pb;
 

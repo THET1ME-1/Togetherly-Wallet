@@ -92,6 +92,7 @@ jobs:
           flutter build ipa --release \
             --dart-define=STORE=appstore \
             --dart-define=TESSERA_KEY=${{ secrets.TESSERA_KEY }} \
+            --dart-define=TG_SIGN_KEY=${{ secrets.TG_SIGN_KEY }} \
             --dart-define=BUGSINK_DSN=${{ secrets.BUGSINK_DSN }} \
             --build-number="$build" \
             --export-options-plist="$HOME/export_options.plist"

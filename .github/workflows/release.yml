@@ -78,6 +78,7 @@ jobs:
           flutter build apk --release --split-per-abi --flavor full \
             --dart-define=STORE=github \
             --dart-define=TESSERA_KEY=${{ secrets.TESSERA_KEY }} \
+            --dart-define=TG_SIGN_KEY=${{ secrets.TG_SIGN_KEY }} \
             --dart-define=BUGSINK_DSN=${{ secrets.BUGSINK_DSN }}
 
       - name: Имена файлов

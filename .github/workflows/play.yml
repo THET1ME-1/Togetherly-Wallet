@@ -87,6 +87,7 @@ jobs:
           flutter build appbundle --release --flavor play \
             --dart-define=STORE=play \
             --dart-define=TESSERA_KEY=${{ secrets.TESSERA_KEY }} \
+            --dart-define=TG_SIGN_KEY=${{ secrets.TG_SIGN_KEY }} \
             --dart-define=BUGSINK_DSN=${{ secrets.BUGSINK_DSN }}
 
       # Вкус play срезает разрешение на фоновую службу: в консоли на него
