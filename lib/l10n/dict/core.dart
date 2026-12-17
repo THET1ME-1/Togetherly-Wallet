@@ -182,6 +182,15 @@ const Map<String, Map<String, String>> coreStrings = {
     'ru': 'Не получилось войти. Попробуйте ещё раз',
     'en': 'Signing in did not work. Try again',
   },
+  'authUpdateRequired': {
+    'ru': 'Обновите Togetherly Wallet, чтобы войти',
+    'en': 'Update Togetherly Wallet to sign in',
+    'de': 'Aktualisiere Togetherly Wallet, um dich anzumelden',
+    'fr': 'Mettez à jour Togetherly Wallet pour vous connecter',
+    'es': 'Actualiza Togetherly Wallet para iniciar sesión',
+    'it': 'Aggiorna Togetherly Wallet per accedere',
+    'pt': 'Atualize o Togetherly Wallet para entrar',
+  },
   // ── канал уведомлений ──
   'pushChannelName': {
     'ru': 'Записи партнёра',

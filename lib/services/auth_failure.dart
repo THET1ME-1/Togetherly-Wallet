@@ -35,6 +35,9 @@ enum AuthFailure {
   /// Сети нет или сервер молчит.
   offline,
 
+  /// Сервер не принял вход без подписи сборки (426): сборка старая или чужая.
+  updateRequired,
+
   /// Что-то, чего мы не знаем. Показываем как есть, но без внутренностей.
   unknown,
 }
@@ -78,6 +81,8 @@ AuthFailure authFailureOf({int? status, String? body, Object? error}) {
       return AuthFailure.wrongCredentials;
     case 429:
       return AuthFailure.tooOften;
+    case 426:
+      return AuthFailure.updateRequired;
   }
   if (status != null && status >= 500) return AuthFailure.offline;
   return AuthFailure.unknown;
@@ -93,5 +98,6 @@ String authFailureText(AuthFailure f) => switch (f) {
       AuthFailure.tooOften => tr('authTooMany'),
       AuthFailure.connectionBlocked => tr('authBlocked'),
       AuthFailure.offline => tr('authNoServer'),
+      AuthFailure.updateRequired => tr('authUpdateRequired'),
       AuthFailure.unknown => tr('authUnknown'),
     };

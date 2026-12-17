@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:pocketbase/pocketbase.dart' show ClientException;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../data/models.dart';
@@ -8,6 +9,7 @@ import '../design/app_theme.dart';
 import '../design/myna.dart';
 import '../l10n/strings.dart';
 import '../services/analytics.dart';
+import '../services/auth_failure.dart';
 import '../services/oauth.dart';
 import '../services/session.dart';
 import '../ui/theme/tm_scheme.dart';
@@ -148,9 +150,12 @@ class _WelcomeScreenState extends State<WelcomeScreen>
     } on SessionError catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (e) {
+      // 426 — сервер не принял вход без подписи сборки (auth_signer.dart).
+      final update = e is ClientException && e.statusCode == 426;
       if (mounted) {
-        setState(() =>
-            _error = trf('authProviderFailed', [oauthProviderTitle(provider)]));
+        setState(() => _error = update
+            ? authFailureText(AuthFailure.updateRequired)
+            : trf('authProviderFailed', [oauthProviderTitle(provider)]));
       }
       debugPrint('oauth ${oauthProviderKey(provider)} failed: $e');
     } finally {

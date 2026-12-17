@@ -2,7 +2,7 @@
 
 [![Проверки](https://github.com/THET1ME-1/Togetherly-Wallet/actions/workflows/ci.yml/badge.svg)](https://github.com/THET1ME-1/Togetherly-Wallet/actions/workflows/ci.yml)
 [![Сборки](https://github.com/THET1ME-1/Togetherly-Wallet/actions/workflows/build.yml/badge.svg)](https://github.com/THET1ME-1/Togetherly-Wallet/actions/workflows/build.yml)
-[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-black.svg)](LICENSE)
+[![License: all rights reserved](https://img.shields.io/badge/License-all%20rights%20reserved-black.svg)](LICENSE)
 
 [In English](README.md)
 
@@ -45,22 +45,6 @@ Wallet живёт в экосистеме [Togetherly](https://togetherly.day) �
 **Семь языков.** Русский, английский, немецкий, французский, испанский,
 итальянский, португальский. Язык — настройка устройства: у партнёра свой
 телефон.
-
-## Сборка
-
-Нужен [Flutter](https://docs.flutter.dev/get-started/install) 3.35 или новее.
-
-```bash
-flutter pub get
-flutter run                 # отладочная на подключённом устройстве
-flutter build apk --release --split-per-abi
-flutter build ios --release # только на macOS
-```
-
-Релиз подписывается вашим ключом, если есть `~/keys/wallet-key.properties`; без
-файла Gradle берёт отладочный, и свежий клон всё равно собирается. Firebase
-тоже необязателен: положите `android/app/google-services.json` — уведомления
-пойдут через FCM, не положите — приложение доставит их своим живым каналом.
 
 ## Проверки
 
@@ -105,9 +89,7 @@ git tag v0.6.1 && git push --tags
 | `ios` | Проект iOS |
 | `test` | 819 проверок, включая голдены и раскладку на 320 dp |
 
-Сервера в этом репозитории нет. Приложение ходит в
-`https://togetherly.day/api/money/*`; форку нужно указать свой адрес в
-`kApiBase` — `lib/services/session.dart`.
+Сервера в этом репозитории нет.
 
 ## Правила оформления, которые не обсуждаются
 
@@ -121,7 +103,7 @@ git tag v0.6.1 && git push --tags
 
 ## Лицензия
 
-GPL-3.0. Форкайте, меняйте, выкладывайте — и держите исходники открытыми.
-
-Значок приложения и бренд Togetherly лицензией не покрыты: они принадлежат
-проекту, и форку нужно своё имя со своим значком.
+© THET1ME-1, все права защищены. Код открыт только для ознакомления:
+копировать, собирать, распространять и подключать свои сборки к серверам
+Togetherly можно только с письменного разрешения. Версии, опубликованные до
+17 декабря 2026 года, остаются под GPL-3.0. Полный текст — [LICENSE](LICENSE).

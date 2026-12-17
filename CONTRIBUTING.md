@@ -1,6 +1,9 @@
 # Contributing / Как участвовать
 
-**English.** Pull requests are welcome. Before you open one:
+**English.** Since 17 December 2026 the source is published for reference only,
+all rights reserved (see [LICENSE](LICENSE)). Open an issue first and describe
+the change: pull requests are accepted only by agreement, and by sending one you
+transfer the rights to your change to the copyright holder. Before you open one:
 
 1. `flutter analyze` says nothing and `flutter test` is green.
 2. New logic comes with a test. Calculations live in `lib/logic` as pure
@@ -14,7 +17,10 @@
 5. Screen layouts are checked at 320 dp with a 1.3 text scale. Phones that
    small still exist, and so do people who enlarge type.
 
-**По-русски.** Правки принимаются. Перед тем как их прислать:
+**По-русски.** С 17 декабря 2026 года код открыт только для ознакомления, все
+права защищены (см. [LICENSE](LICENSE)). Сначала откройте issue и опишите
+правку: pull request принимается только по договорённости, и, присылая его, вы
+передаёте права на свою правку правообладателю. Перед тем как его прислать:
 
 1. `flutter analyze` молчит, `flutter test` зелёный.
 2. Новая логика приходит с тестом. Расчёты лежат в `lib/logic` чистыми

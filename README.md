@@ -2,7 +2,7 @@
 
 [![Проверки](https://github.com/THET1ME-1/Togetherly-Wallet/actions/workflows/ci.yml/badge.svg)](https://github.com/THET1ME-1/Togetherly-Wallet/actions/workflows/ci.yml)
 [![Сборки](https://github.com/THET1ME-1/Togetherly-Wallet/actions/workflows/build.yml/badge.svg)](https://github.com/THET1ME-1/Togetherly-Wallet/actions/workflows/build.yml)
-[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-black.svg)](LICENSE)
+[![License: all rights reserved](https://img.shields.io/badge/License-all%20rights%20reserved-black.svg)](LICENSE)
 
 [Русская версия](README.ru.md)
 
@@ -47,23 +47,6 @@ and the assistant records what you approve. Three questions a day are free.
 **Seven languages.** Russian, English, German, French, Spanish, Italian,
 Portuguese. Language is a device setting: your partner has their own phone.
 
-## Build it
-
-You need [Flutter](https://docs.flutter.dev/get-started/install) 3.35 or newer.
-
-```bash
-flutter pub get
-flutter run                 # debug on a connected device
-flutter build apk --release --split-per-abi
-flutter build ios --release # macOS only
-```
-
-The release build signs with your own key when
-`~/keys/wallet-key.properties` exists; without it Gradle falls back to the debug
-key, so a fresh clone still builds. Firebase is optional too: drop
-`android/app/google-services.json` in place and push notifications go through
-FCM, leave it out and the app delivers them over its own live channel.
-
 ## Tests
 
 ```bash
@@ -107,9 +90,7 @@ Store Connect API key in secrets; the names are listed at the top of
 | `ios` | The iOS project |
 | `test` | 819 checks, including golden frames and 320 dp layouts |
 
-The backend is not part of this repository. The app talks to
-`https://togetherly.day/api/money/*`; if you fork Wallet, point `kApiBase` in
-`lib/services/session.dart` at your own server.
+The backend is not part of this repository.
 
 ## Design rules that are not negotiable
 
@@ -124,7 +105,7 @@ on a shadow, and on a field label the theme would never show.
 
 ## Licence
 
-GPL-3.0. Fork it, change it, ship it, and keep the source open.
-
-The app icon and the Togetherly brand are not covered by the licence: they
-belong to the project, and a fork needs its own name and its own icon.
+© THET1ME-1, all rights reserved. The source is published for reference only:
+copying, building, redistributing or connecting your own builds to the
+Togetherly servers requires written permission. Versions published before
+17 December 2026 stay under GPL-3.0. Full text: [LICENSE](LICENSE).
